@@ -1,0 +1,72 @@
+{
+  "name": "ai-blame",
+  "version": "0.1.0",
+  "description": "git blame, but it tells you which lines were written by AI",
+  "keywords": [
+    "git",
+    "git-blame",
+    "ai",
+    "cli",
+    "claude-code",
+    "copilot",
+    "cursor",
+    "codex",
+    "attribution",
+    "developer-tools"
+  ],
+  "homepage": "https://github.com/mansgaming712-hue/ai-blame#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mansgaming712-hue/ai-blame.git"
+  },
+  "bugs": {
+    "url": "https://github.com/mansgaming712-hue/ai-blame/issues"
+  },
+  "license": "MIT",
+  "author": "mansgaming712-hue",
+  "type": "module",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "bin": {
+    "ai-blame": "./dist/cli.js"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md"
+  ],
+  "scripts": {
+    "build": "tsup",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint . --max-warnings 0",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "vitest run",
+    "prepack": "npm run build"
+  },
+  "dependencies": {
+    "commander": "14.0.3",
+    "picocolors": "1.1.1",
+    "smol-toml": "1.9.1"
+  },
+  "devDependencies": {
+    "@eslint/js": "9.39.5",
+    "@types/node": "20.19.43",
+    "eslint": "9.39.5",
+    "prettier": "3.10.3",
+    "tsup": "8.5.1",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.77.0",
+    "vitest": "4.1.12"
+  }
+}
