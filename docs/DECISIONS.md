@@ -68,5 +68,5 @@ Trailer precedence:
 
 ## 9. macOS CI Runner Selection
 
-- GitHub Actions' `macos-latest` (`arm64`) hosted runner pool experienced capacity queue timeouts (`steps: 0`, cancelled at 15m01s on `macos-latest / Node 22` in run `51380011245`, after `macos-latest / Node 20` passed in 46s).
-- `.github/workflows/ci.yml` uses `macos-15-intel` (macOS 15 Sequoia x86_64, supported through Nov 2027) so both Node 20 and Node 22 run reliably on macOS without arm64 queue starvation, and `dogfood-action` runs in parallel without waiting on `needs: verify`.
+- GitHub Actions' hosted macOS pool reliably allocated one concurrent macOS VM per workflow run (the first job passed in 46s on `macos-latest` in run `51380011245` and in 1m25s on `macos-15-intel` in run `51386914375`, while a second concurrent macOS job timed out at 15m01s acquiring a runner).
+- `.github/workflows/ci.yml` therefore runs `ubuntu-latest` and `windows-latest` × Node `[20, 22]` in parallel, runs both Node 20 and Node 22 sequentially inside a single `macos-latest` job (`macos-latest / Node 20 & 22`), and runs `dogfood-action` in parallel on `ubuntu-latest`. All 3 OSes and both Node versions run the full check suite cleanly in ~1.5 minutes.
