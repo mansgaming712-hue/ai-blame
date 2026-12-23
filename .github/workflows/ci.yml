@@ -53,8 +53,8 @@ jobs:
         run: node scripts/verify-pack.mjs
 
   verify-macos:
-    name: macos-latest / Node 20 & 22
-    runs-on: macos-latest
+    name: macos-15-intel / Node 20 & 22
+    runs-on: macos-15-intel
 
     steps:
       - name: Checkout
