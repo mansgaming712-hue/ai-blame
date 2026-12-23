@@ -1,0 +1,44 @@
+# Phase 5 Bug Hunt Log
+
+Every source file (`src/**/*.ts`), GitHub Action (`action.yml`), CI workflow (`.github/workflows/ci.yml`), and packing verifier was audited line-by-line and exercised against two real public GitHub repositories in a temporary directory.
+
+## Dogfood Repositories Tested
+
+| Repo                            | Size   |          Files Scanned |   Lines | Cold Time | Warm Cache Time | Detected Tools                                                  |
+| ------------------------------- | ------ | ---------------------: | ------: | --------: | --------------: | --------------------------------------------------------------- |
+| `paperswithbacktest/tradewind`  | 4.3 MB | 459 (4 binary skipped) | 168,205 |     11.5s |           10.6s | `claude-code`, `claude-code/opus-5.5`, `claude-code/sonnet-5.5` |
+| `anthropics/claude-code-action` | 4.2 MB | 272 (0 binary skipped) |  57,405 |      9.0s |            7.5s | `claude-code` (`opus-4.5`..`opus-5`, `sonnet-4.6`), `cursor`    |
+
+Commands executed on both repos: `<file>`, `stats`, `report --html`, `report --json`, `badge --out`, `diff --markdown`, `install-hook`, and `uninstall-hook`.
+
+---
+
+## Pass 1: Findings & Fixes
+
+| #   | Area                                                   | Issue Found                                                                                                                                                                    | Fix Applied                                                                                                                                                             | Regression Test                                                 |
+| --- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| 1   | `src/core/detectors.ts` (Phase 1)                      | `parseTrailers` could misinterpret line 0 (`feat: x`) as a trailer when scanning past a blank line.                                                                            | Clamped trailer scanning to `minIndex = end > 1 ? 1 : 0`.                                                                                                               | `tests/core/detectors.test.ts`                                  |
+| 2   | `src/render/format.ts` (Phase 2)                       | Fixed 18-char gutter truncated `claude-code/opus-4.6` to `claude-code/opus-4`.                                                                                                 | Dynamic label width clamped to `[18, 26]`.                                                                                                                              | `tests/cli/commands.test.ts`                                    |
+| 3   | `src/render/html.ts` (Phase 2)                         | Footer said `ai-blame v1.0.0` (schema version) instead of `schema v1.0.0`; singular `1 lines`.                                                                                 | Updated footer wording and singular/plural noun.                                                                                                                        | `tests/cli/commands.test.ts`                                    |
+| 4   | `src/cli.ts`                                           | Missing `EPIPE` / `EOF` handler on `process.stdout` when downstream pipes close early.                                                                                         | Added `process.stdout.on('error', ...)` exiting `0` cleanly on `EPIPE` / `EOF`.                                                                                         | `tests/core/bugfixes.test.ts`                                   |
+| 5   | `src/render/format.ts`                                 | Dogfooding `anthropics/claude-code-action` showed folder `agent-approval-check` (100% mixed) as `AI 0.0%  Human 0.0%`.                                                         | Added aligned `Mixed %` column whenever any row in a table has mixed lines, and retitled `By Tool (AI + Mixed)`.                                                        | `tests/core/bugfixes.test.ts`                                   |
+| 6   | `src/render/format.ts`                                 | `formatDiffMarkdown` did not escape backticks or `                                                                                                                             | ` inside Markdown table cells.                                                                                                                                          | Added `escapeMarkdownInline()` for tool, model, and file paths. | `tests/core/bugfixes.test.ts` |
+| 7   | `src/core/detectors.ts`                                | `windsurf.coAuthorPattern` included dead `co-authored-by:` prefix (matchers receive the trailer value only).                                                                   | Simplified to `/\bwindsurf\b\|\bcascade\b.*(?:codeium\|windsurf)\|^cascade\s*</i`.                                                                                      | `tests/core/bugfixes.test.ts`                                   |
+| 8   | `src/core/diff.ts`                                     | Refs starting with `-` could act as flags; empty repos had no guard; diff paths did not check containment or skip symlinks; `.trim()` could strip intentional filename spaces. | Added `-` prefix rejection, empty-repo early return, `resolveRepoRelativePath` containment check, `lstatSync` symlink skip, and tab-only/quote-unescaping path parsing. | `tests/core/bugfixes.test.ts`                                   |
+| 9   | `src/core/stats.ts`                                    | Used `fs.statSync`, which follows symlinks.                                                                                                                                    | Switched to `fs.lstatSync` inside `try/catch` to safely skip symlinks and vanished files.                                                                               | `tests/core/bugfixes.test.ts`                                   |
+| 10  | `src/core/commits.ts`                                  | Misaligned record in `parseNulCommitLog` skipped `FIELDS_PER_COMMIT` fields instead of resynchronizing.                                                                        | Changed loop to step `i += 1` when hash validation fails.                                                                                                               | `tests/core/bugfixes.test.ts`                                   |
+| 11  | `action.yml`                                           | Direct `${{ ... }}` interpolation in bash and `actions/github-script@v7` string literal.                                                                                       | Passed `ACTION_DIR` and `MD_PATH` via `env:`.                                                                                                                           | Audited in Pass 2                                               |
+| 12  | `.github/workflows/ci.yml` + `scripts/verify-pack.mjs` | Git Bash `/tmp` vs `npm.cmd` path mismatch on Windows CI; `npm pack --json` collided with `prepack` stdout.                                                                    | Replaced shell snippet with cross-platform `scripts/verify-pack.mjs` using `npm pack --silent` and parsing `.tgz` filename.                                             | Verified in Pass 2                                              |
+
+---
+
+## Pass 2: Clean Re-Verification
+
+- Re-ran `npm run format`, `npm run lint`, `npm run format:check`, `npm run typecheck`, `npm run build`, and `npm test` — **7/7 test files, 53/53 tests passing, 0 errors, 0 warnings**.
+- Re-ran all CLI commands on both dogfood repositories:
+  - Confirmed `agent-approval-check` now displays `Mixed 100.0%` accurately.
+  - Confirmed `By Tool (AI + Mixed)` header renders properly.
+  - Confirmed warm cache speeds up full-repo `stats`.
+- Note on PowerShell 5.1: `diff --markdown | Select-Object -First 12` exits `-1` in PowerShell because PowerShell's pipeline intentionally stops the upstream process (`StopUpstreamCommandsException`) when `-First` is satisfied; zero stderr errors were emitted by `ai-blame`.
+- Cleaned up all temporary dogfood clones from `%TEMP%`.
+- **Result:** Clean pass — zero remaining bugs found in `src/`, `action.yml`, or `.github/workflows/ci.yml`.

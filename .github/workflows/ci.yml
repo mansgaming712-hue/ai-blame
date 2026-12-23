@@ -50,17 +50,7 @@ jobs:
         run: npm test
 
       - name: Verify packed CLI smoke test
-        shell: bash
-        run: |
-          set -euo pipefail
-          TGZ=$(npm pack --silent)
-          TMPDIR=$(mktemp -d)
-          npm --prefix "$TMPDIR" install --no-save "$TGZ"
-          "$TMPDIR/node_modules/.bin/ai-blame" --version
-          "$TMPDIR/node_modules/.bin/ai-blame" stats --no-color > /dev/null
-          "$TMPDIR/node_modules/.bin/ai-blame" badge --out "$TMPDIR/badge.svg"
-          test -s "$TMPDIR/badge.svg"
-          rm -rf "$TMPDIR" "$TGZ"
+        run: node scripts/verify-pack.mjs
 
   dogfood-action:
     name: Dogfood ai-blame Action

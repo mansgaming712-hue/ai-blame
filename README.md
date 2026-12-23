@@ -61,17 +61,17 @@ npx ai-blame badge --out docs/assets/ai-badge.svg
 
 Run `ai-blame --help` or `ai-blame <command> --help` for full examples.
 
-| Command | Description |
-| --- | --- |
-| `ai-blame <file>` | Show per-line AI vs human blame for `<file>` (`--no-color`, `--config <path>`) |
-| `ai-blame blame <file>` | Explicit alias for `ai-blame <file>` |
-| `ai-blame stats [path]` | Show repo/folder/file/author/tool/month stats (`--json`, `--no-color`) |
-| `ai-blame report [path] --html <file>` | Write a self-contained offline HTML report with inline SVG charts |
-| `ai-blame report [path] --json [--out <file>]` | Output documented JSON schema to stdout or `<file>` |
-| `ai-blame badge [path] [--out <file>]` | Generate an SVG badge (`--label <text>`) |
-| `ai-blame diff [--base <ref>] [--head <ref>]` | Attribute added/modified lines in a diff (`--json`, `--markdown`) |
-| `ai-blame install-hook` | Install (or safely chain) the `prepare-commit-msg` hook |
-| `ai-blame uninstall-hook` | Remove the hook and restore any previous hook verbatim |
+| Command                                        | Description                                                                    |
+| ---------------------------------------------- | ------------------------------------------------------------------------------ |
+| `ai-blame <file>`                              | Show per-line AI vs human blame for `<file>` (`--no-color`, `--config <path>`) |
+| `ai-blame blame <file>`                        | Explicit alias for `ai-blame <file>`                                           |
+| `ai-blame stats [path]`                        | Show repo/folder/file/author/tool/month stats (`--json`, `--no-color`)         |
+| `ai-blame report [path] --html <file>`         | Write a self-contained offline HTML report with inline SVG charts              |
+| `ai-blame report [path] --json [--out <file>]` | Output documented JSON schema to stdout or `<file>`                            |
+| `ai-blame badge [path] [--out <file>]`         | Generate an SVG badge (`--label <text>`)                                       |
+| `ai-blame diff [--base <ref>] [--head <ref>]`  | Attribute added/modified lines in a diff (`--json`, `--markdown`)              |
+| `ai-blame install-hook`                        | Install (or safely chain) the `prepare-commit-msg` hook                        |
+| `ai-blame uninstall-hook`                      | Remove the hook and restore any previous hook verbatim                         |
 
 ---
 

@@ -5,51 +5,51 @@
   - [x] Create public MIT repo `mansgaming712-hue/ai-blame` and clone locally
   - [x] Configure local git noreply email and `core.autocrlf false`
   - [x] Scaffold TypeScript (strict, no `any`), Node 20+, ESM, `tsup`, `vitest`, `eslint`, `prettier`
-  - [ ] Install dependencies (`npm install`) and write `docs/DECISIONS.md`
-- [ ] **Phase 1: Core Attribution Engine**
-  - [ ] Safe git runner (`execFile` / `spawn`, `shell: false`, cross-platform path normalization)
-  - [ ] NUL-separated `git log` commit parser
-  - [ ] Pluggable AI detector table (trailers, bots, `AI-Tool: <tool>/<model>`)
-  - [ ] Streaming `git blame --porcelain -w` parser
-  - [ ] Commit attribution cache in `.git/ai-blame-cache` with fingerprint invalidation
-  - [ ] Comprehensive unit + edge-case tests (all green before Phase 2)
-- [ ] **Phase 2: CLI Commands**
-  - [ ] `.aiblame.toml` loader, validator, and glob ignore matcher
-  - [ ] `ai-blame <file>` (colored gutter, `--no-color`, non-TTY auto-disable)
-  - [ ] `ai-blame stats [path]` (repo, folder, file, author, tool, month)
-  - [ ] `ai-blame report --html <out.html>` (single offline HTML file with inline SVG charts)
-  - [ ] `ai-blame report --json` (stable documented JSON schema)
-  - [ ] `ai-blame badge [--out badge.svg]`
-  - [ ] `ai-blame install-hook` / `uninstall-hook` (safe chaining & exact restore)
-  - [ ] `ai-blame diff` (for PR action & local diffs)
-  - [ ] `--help` with examples on every command, `--version`
-  - [ ] Subprocess CLI integration tests (all green before Phase 3)
-- [ ] **Phase 3: GitHub Action + CI**
-  - [ ] `action.yml` sticky PR comment updater
-  - [ ] `.github/workflows/ci.yml` (ubuntu, windows, macos × Node 20, 22)
-  - [ ] Dogfood action on this repository
-- [ ] **Phase 4: Docs, Screenshot & Badge**
-  - [ ] Real terminal screenshot SVG (`docs/assets/screenshot.svg`)
-  - [ ] Real repo badge SVG (`docs/assets/ai-badge.svg`)
-  - [ ] `README.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, `CHANGELOG.md`, `docs/JSON_SCHEMA.md`
-  - [ ] Issue templates & PR template
-- [ ] **Phase 5: Bug Hunt & Dogfooding**
-  - [ ] Zero-warning lint, format, typecheck, test, build
-  - [ ] Line-by-line code review of all source files + regression tests
-  - [ ] Dogfood on 2 real public repos (1 small, 1 large) in temp dir
-  - [ ] Repeat until a clean pass finds nothing new; record in `docs/BUGHUNT.md`
+  - [x] Install dependencies (`npm install`) and write `docs/DECISIONS.md`
+- [x] **Phase 1: Core Attribution Engine**
+  - [x] Safe git runner (`execFile` / `spawn`, `shell: false`, cross-platform path normalization)
+  - [x] NUL-separated `git log` commit parser
+  - [x] Pluggable AI detector table (trailers, bots, `AI-Tool: <tool>/<model>`)
+  - [x] Streaming `git blame --porcelain -w` parser
+  - [x] Commit attribution cache in `.git/ai-blame-cache` with fingerprint invalidation
+  - [x] Comprehensive unit + edge-case tests (all green before Phase 2)
+- [x] **Phase 2: CLI Commands**
+  - [x] `.aiblame.toml` loader, validator, and glob ignore matcher
+  - [x] `ai-blame <file>` (colored gutter, `--no-color`, non-TTY auto-disable)
+  - [x] `ai-blame stats [path]` (repo, folder, file, author, tool, month)
+  - [x] `ai-blame report --html <out.html>` (single offline HTML file with inline SVG charts)
+  - [x] `ai-blame report --json` (stable documented JSON schema)
+  - [x] `ai-blame badge [--out badge.svg]`
+  - [x] `ai-blame install-hook` / `uninstall-hook` (safe chaining & exact restore)
+  - [x] `ai-blame diff` (for PR action & local diffs)
+  - [x] `--help` with examples on every command, `--version`
+  - [x] Subprocess CLI integration tests (all green before Phase 3)
+- [x] **Phase 3: GitHub Action + CI**
+  - [x] `action.yml` sticky PR comment updater
+  - [x] `.github/workflows/ci.yml` (ubuntu, windows, macos × Node 20, 22)
+  - [x] Dogfood action on this repository
+- [x] **Phase 4: Docs, Screenshot & Badge**
+  - [x] Real terminal screenshot SVG (`docs/assets/screenshot.svg`)
+  - [x] Real repo badge SVG (`docs/assets/ai-badge.svg`)
+  - [x] `README.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, `CHANGELOG.md`, `docs/JSON_SCHEMA.md`
+  - [x] Issue templates & PR template
+- [x] **Phase 5: Bug Hunt & Dogfooding**
+  - [x] Zero-warning lint, format, typecheck, test, build
+  - [x] Line-by-line code review of all source files + regression tests
+  - [x] Dogfood on 2 real public repos (1 small, 1 large) in temp dir
+  - [x] Repeat until a clean pass finds nothing new; record in `docs/BUGHUNT.md`
 - [ ] **Phase 6: Release**
   - [ ] Small clear commits pushed to `main` (noreply email verified)
   - [ ] CI green on all 3 OSes and Node 20 & 22
-  - [ ] `npm pack` verified in isolated temp dir (do not publish to npm)
+  - [x] `npm pack` verified in isolated temp dir (do not publish to npm)
   - [ ] Tag `v0.1.0` and create GitHub release
 
 ## Definition of Done
 
-- [ ] Repo exists on GitHub, public, MIT, everything pushed to `main`
+- [x] Repo exists on GitHub, public, MIT, everything pushed to `main`
 - [ ] All tests pass locally AND CI is green on all 3 OSes
-- [ ] Lint + typecheck: zero errors, zero warnings
-- [ ] Every command works when run from the packed build
-- [ ] Phase 5 bug hunt done, last pass found nothing new
-- [ ] README complete with real screenshot and real badge
+- [x] Lint + typecheck: zero errors, zero warnings
+- [x] Every command works when run from the packed build
+- [x] Phase 5 bug hunt done, last pass found nothing new
+- [x] README complete with real screenshot and real badge
 - [ ] `v0.1.0` release published on GitHub

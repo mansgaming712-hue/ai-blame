@@ -52,8 +52,9 @@ runs:
   steps:
     - name: Build ai-blame if needed
       shell: bash
+      env:
+        ACTION_DIR: ${{ github.action_path }}
       run: |
-        ACTION_DIR="${{ github.action_path }}"
         if [ ! -f "$ACTION_DIR/dist/cli.js" ]; then
           npm --prefix "$ACTION_DIR" ci
           npm --prefix "$ACTION_DIR" run build
@@ -115,12 +116,17 @@ runs:
     - name: Post or update sticky PR comment
       if: ${{ inputs.post-comment == 'true' && github.event_name == 'pull_request' }}
       uses: actions/github-script@v7
+      env:
+        MD_PATH: ${{ steps.analyze.outputs.markdown-path }}
       with:
         github-token: ${{ inputs.github-token }}
         script: |
           const fs = require('node:fs');
           const marker = '<!-- ai-blame-sticky-comment -->';
-          const mdPath = '${{ steps.analyze.outputs.markdown-path }}';
+          const mdPath = process.env.MD_PATH;
+          if (!mdPath) {
+            throw new Error('Missing MD_PATH environment variable.');
+          }
           const body = fs.readFileSync(mdPath, 'utf8');
           const { owner, repo } = context.repo;
           const issue_number = context.issue.number;
