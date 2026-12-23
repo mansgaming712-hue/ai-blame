@@ -146,12 +146,13 @@ export async function computeRepoStats(
       continue;
     }
     const abs = path.join(repo.repoRoot, rel);
-    if (!fs.existsSync(abs)) {
-      // File deleted in working tree but still in index.
-      continue;
-    }
-    const stat = fs.statSync(abs);
-    if (!stat.isFile()) {
+    try {
+      const stat = fs.lstatSync(abs);
+      if (!stat.isFile()) {
+        continue;
+      }
+    } catch {
+      // File deleted in working tree but still in index, or broken symlink.
       continue;
     }
     filesToScan.push(rel);

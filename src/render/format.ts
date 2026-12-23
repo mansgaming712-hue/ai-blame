@@ -183,15 +183,17 @@ function formatBucketTable(
   }
 
   const shown = rows.slice(0, maxRows);
+  const showMixed = shown.some((r) => r.counts.mixed > 0);
   const nameWidth = Math.min(42, Math.max(12, ...shown.map((r) => r.name.length)));
 
   for (const row of shown) {
     const label = padRight(truncateMiddle(sanitizeLabel(row.name), nameWidth), nameWidth);
     const bar = renderBar(row.counts.aiPercent, row.counts.mixedPercent, 16, useColor);
     const pct = `AI ${padLeft(row.counts.aiPercent.toFixed(1), 5)}%`;
+    const mix = showMixed ? `  Mixed ${padLeft(row.counts.mixedPercent.toFixed(1), 5)}%` : '';
     const hum = `Human ${padLeft(row.counts.humanPercent.toFixed(1), 5)}%`;
     const lines = `${padLeft(String(row.counts.total), 6)} lines`;
-    out.push(`  ${label}  ${bar}  ${pct}  ${hum}  ${c.dim(lines)}`);
+    out.push(`  ${label}  ${bar}  ${pct}${mix}  ${hum}  ${c.dim(lines)}`);
   }
 
   if (rows.length > maxRows) {
@@ -200,9 +202,13 @@ function formatBucketTable(
   return out;
 }
 
-function formatToolTable(tools: readonly ToolStats[], useColor: boolean): string[] {
+function formatToolTable(
+  tools: readonly ToolStats[],
+  useColor: boolean,
+  title = 'By Tool',
+): string[] {
   const c = makePainter(useColor);
-  const out: string[] = [c.bold('By Tool')];
+  const out: string[] = [c.bold(title)];
   if (tools.length === 0) {
     out.push(c.dim('  (no AI-attributed lines detected)'));
     return out;
@@ -269,7 +275,13 @@ export function formatStatsOutput(stats: RepoStats, useColor: boolean): string {
   out.push('');
   out.push(...formatSummaryHeader(stats.summary, useColor));
   out.push('');
-  out.push(...formatToolTable(stats.byTool, useColor));
+  out.push(
+    ...formatToolTable(
+      stats.byTool,
+      useColor,
+      stats.summary.mixed > 0 ? 'By Tool (AI + Mixed)' : 'By Tool',
+    ),
+  );
   out.push('');
   out.push(...formatBucketTable('By Folder', stats.byFolder, 15, useColor));
   out.push('');
@@ -287,6 +299,10 @@ export function formatStatsOutput(stats: RepoStats, useColor: boolean): string {
   out.push(...formatBucketTable('By Month', stats.byMonth, 24, useColor));
 
   return out.join('\n') + '\n';
+}
+
+function escapeMarkdownInline(text: string): string {
+  return text.replace(/`/g, "'").replace(/\|/g, '\\|');
 }
 
 export function formatDiffMarkdown(stats: DiffStats): string {
@@ -321,8 +337,10 @@ export function formatDiffMarkdown(stats: DiffStats): string {
       '| --- | --- | ---: | ---: |',
     );
     for (const t of stats.byTool) {
+      const safeTool = escapeMarkdownInline(t.tool);
+      const safeModel = t.model ? `\`${escapeMarkdownInline(t.model)}\`` : '—';
       lines.push(
-        `| \`${t.tool}\` | ${t.model ? `\`${t.model}\`` : '—'} | ${t.lines} | ${t.percentOfTotal.toFixed(1)}% |`,
+        `| \`${safeTool}\` | ${safeModel} | ${t.lines} | ${t.percentOfTotal.toFixed(1)}% |`,
       );
     }
   }
@@ -337,7 +355,7 @@ export function formatDiffMarkdown(stats: DiffStats): string {
     );
     for (const f of stats.files.slice(0, 30)) {
       lines.push(
-        `| \`${f.path}\` | ${f.counts.aiPercent.toFixed(1)}% (${f.counts.ai}) | ${f.counts.human} | ${f.counts.mixed} | ${f.counts.total} |`,
+        `| \`${escapeMarkdownInline(f.path)}\` | ${f.counts.aiPercent.toFixed(1)}% (${f.counts.ai}) | ${f.counts.human} | ${f.counts.mixed} | ${f.counts.total} |`,
       );
     }
     if (stats.files.length > 30) {

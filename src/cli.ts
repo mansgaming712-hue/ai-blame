@@ -20,6 +20,13 @@ import { renderHtmlReport } from './render/html.js';
 
 const CLI_VERSION = '0.1.0';
 
+process.stdout.on('error', (err: NodeJS.ErrnoException) => {
+  if (err.code === 'EPIPE' || err.code === 'EOF') {
+    process.exit(0);
+  }
+  throw err;
+});
+
 function writeFileEnsuringDir(filePath: string, content: string): void {
   const resolved = path.resolve(filePath);
   fs.mkdirSync(path.dirname(resolved), { recursive: true });

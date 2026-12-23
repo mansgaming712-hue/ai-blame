@@ -18,9 +18,12 @@ export function parseNulCommitLog(raw: string): CommitInfo[] {
   }
 
   const commits: CommitInfo[] = [];
-  for (let i = 0; i + FIELDS_PER_COMMIT - 1 < fields.length; i += FIELDS_PER_COMMIT) {
+  let i = 0;
+  while (i + FIELDS_PER_COMMIT - 1 < fields.length) {
     const hash = (fields[i] ?? '').trim();
     if (!/^[0-9a-f]{40,64}$/i.test(hash)) {
+      // Resynchronize one field at a time if a stray NUL appeared in a record.
+      i += 1;
       continue;
     }
     const authorName = fields[i + 1] ?? '';
@@ -44,6 +47,7 @@ export function parseNulCommitLog(raw: string): CommitInfo[] {
       isMerge: parents.length > 1,
       body,
     });
+    i += FIELDS_PER_COMMIT;
   }
 
   return commits;

@@ -1,8 +1,8 @@
 import fs from 'node:fs';
-import path from 'node:path';
 import { blameFile, createAttributionResolver, createCounts } from './blame.js';
 import { createIgnoreMatcher } from './config.js';
-import { isBinaryFile, runGit, toPosixPath } from './git.js';
+import { AiBlameError } from './errors.js';
+import { isBinaryFile, resolveRepoRelativePath, runGit, toPosixPath } from './git.js';
 import { buildToolStats, JSON_SCHEMA_VERSION } from './stats.js';
 import type {
   AiBlameConfig,
@@ -26,13 +26,15 @@ export function parseUnifiedZeroDiff(diffOutput: string): AddedLineRanges[] {
 
   for (const line of lines) {
     if (line.startsWith('+++ ')) {
-      const target = line.slice(4).trim();
+      const target = line.slice(4).replace(/\r$/, '').replace(/\t.*$/, '');
       if (target === '/dev/null') {
         currentFile = null;
         continue;
       }
       const unquoted =
-        target.startsWith('"') && target.endsWith('"') ? target.slice(1, -1) : target;
+        target.startsWith('"') && target.endsWith('"')
+          ? target.slice(1, -1).replace(/\\(["\\])/g, '$1')
+          : target;
       const stripped = unquoted.startsWith('b/') ? unquoted.slice(2) : unquoted;
       currentFile = toPosixPath(stripped);
       if (!results.has(currentFile)) {
@@ -74,6 +76,24 @@ export async function computeDiffStats(
   options?: { base?: string; head?: string },
 ): Promise<DiffStats> {
   const head = options?.head ?? 'HEAD';
+  if (head.startsWith('-')) {
+    throw new AiBlameError('INVALID_ARGS', 'Git revision cannot start with "-".');
+  }
+  if (options?.base !== undefined && options.base.startsWith('-')) {
+    throw new AiBlameError('INVALID_ARGS', 'Git revision cannot start with "-".');
+  }
+
+  if (!repo.hasCommits) {
+    return {
+      schemaVersion: JSON_SCHEMA_VERSION,
+      base: options?.base ?? 'HEAD',
+      head,
+      summary: createCounts(0, 0, 0, 0),
+      byTool: [],
+      files: [],
+    };
+  }
+
   let base = options?.base;
   if (!base) {
     const parentCheck = await runGit(['rev-parse', '--verify', `${head}~1`], {
@@ -115,8 +135,22 @@ export async function computeDiffStats(
     if (isIgnored(entry.filePath)) {
       continue;
     }
-    const abs = path.join(repo.repoRoot, entry.filePath);
-    if (!fs.existsSync(abs) || !fs.statSync(abs).isFile() || isBinaryFile(abs)) {
+    let abs: string;
+    try {
+      const resolved = resolveRepoRelativePath(repo.repoRoot, entry.filePath, repo.repoRoot);
+      abs = resolved.absolutePath;
+    } catch {
+      continue;
+    }
+    try {
+      const stat = fs.lstatSync(abs);
+      if (!stat.isFile()) {
+        continue;
+      }
+    } catch {
+      continue;
+    }
+    if (isBinaryFile(abs)) {
       continue;
     }
 

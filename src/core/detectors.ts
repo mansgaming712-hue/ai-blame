@@ -87,8 +87,7 @@ export const BUILTIN_DETECTORS: readonly DetectorRule[] = [
   {
     id: 'windsurf',
     displayName: 'Windsurf',
-    coAuthorPattern:
-      /\b(?:windsurf|cascade)\b.*(?:codeium|windsurf)|co-authored-by:\s*(?:windsurf|cascade)\b/i,
+    coAuthorPattern: /\bwindsurf\b|\bcascade\b.*(?:codeium|windsurf)|^cascade\s*</i,
     authorNamePattern: /^(?:windsurf|windsurf\[bot\]|codeium(?:\s+windsurf)?)$/i,
     authorEmailPattern:
       /^(?:windsurf@codeium\.com|noreply@(?:windsurf|codeium)\.com|.*windsurf\[bot\]@users\.noreply\.github\.com)$/i,
