@@ -1,0 +1,155 @@
+name: 'ai-blame PR Attribution'
+description: 'Run ai-blame on a pull request diff and post/update a single comment with the AI-written %.'
+author: 'mansgaming712-hue'
+branding:
+  icon: 'git-commit'
+  color: 'purple'
+
+inputs:
+  base-ref:
+    description: 'Base git ref for the diff (defaults to PR base SHA or HEAD~1).'
+    required: false
+    default: ''
+  head-ref:
+    description: 'Head git ref for the diff (defaults to PR head SHA or HEAD).'
+    required: false
+    default: ''
+  post-comment:
+    description: 'Post or update a sticky PR comment (true/false).'
+    required: false
+    default: 'true'
+  config-path:
+    description: 'Optional path to a custom .aiblame.toml config file.'
+    required: false
+    default: ''
+  github-token:
+    description: 'GitHub token used to post/update the sticky PR comment.'
+    required: false
+    default: ${{ github.token }}
+
+outputs:
+  ai-percentage:
+    description: 'Percentage of added/modified lines attributed to AI.'
+    value: ${{ steps.analyze.outputs.ai-percentage }}
+  human-percentage:
+    description: 'Percentage of added/modified lines attributed to humans.'
+    value: ${{ steps.analyze.outputs.human-percentage }}
+  total-added-lines:
+    description: 'Total added/modified text lines analyzed.'
+    value: ${{ steps.analyze.outputs.total-added-lines }}
+  ai-lines:
+    description: 'Count of added/modified lines attributed to AI.'
+    value: ${{ steps.analyze.outputs.ai-lines }}
+  human-lines:
+    description: 'Count of added/modified lines attributed to humans.'
+    value: ${{ steps.analyze.outputs.human-lines }}
+  markdown:
+    description: 'Path to the generated markdown report file.'
+    value: ${{ steps.analyze.outputs.markdown-path }}
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Build ai-blame if needed
+      shell: bash
+      run: |
+        ACTION_DIR="${{ github.action_path }}"
+        if [ ! -f "$ACTION_DIR/dist/cli.js" ]; then
+          npm --prefix "$ACTION_DIR" ci
+          npm --prefix "$ACTION_DIR" run build
+        fi
+
+    - name: Run ai-blame diff
+      id: analyze
+      shell: bash
+      env:
+        ACTION_DIR: ${{ github.action_path }}
+        INPUT_BASE: ${{ inputs.base-ref }}
+        INPUT_HEAD: ${{ inputs.head-ref }}
+        INPUT_CONFIG: ${{ inputs.config-path }}
+        PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      run: |
+        set -euo pipefail
+        BASE="$INPUT_BASE"
+        if [ -z "$BASE" ] && [ -n "$PR_BASE_SHA" ]; then
+          BASE="$PR_BASE_SHA"
+        fi
+        HEAD_REF="$INPUT_HEAD"
+        if [ -z "$HEAD_REF" ] && [ -n "$PR_HEAD_SHA" ]; then
+          HEAD_REF="$PR_HEAD_SHA"
+        fi
+        if [ -z "$HEAD_REF" ]; then
+          HEAD_REF="HEAD"
+        fi
+
+        ARGS=("diff" "--head" "$HEAD_REF")
+        if [ -n "$BASE" ]; then
+          ARGS+=("--base" "$BASE")
+        fi
+        if [ -n "$INPUT_CONFIG" ]; then
+          ARGS+=("--config" "$INPUT_CONFIG")
+        fi
+
+        JSON_FILE="${RUNNER_TEMP}/ai-blame-diff.json"
+        MD_FILE="${RUNNER_TEMP}/ai-blame-diff.md"
+
+        node "$ACTION_DIR/dist/cli.js" "${ARGS[@]}" --json > "$JSON_FILE"
+        node "$ACTION_DIR/dist/cli.js" "${ARGS[@]}" --markdown > "$MD_FILE"
+
+        node -e '
+          const fs = require("node:fs");
+          const data = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+          const s = data.summary;
+          const out = process.env.GITHUB_OUTPUT;
+          fs.appendFileSync(out, `ai-percentage=${s.aiPercent}\n`);
+          fs.appendFileSync(out, `human-percentage=${s.humanPercent}\n`);
+          fs.appendFileSync(out, `total-added-lines=${s.total}\n`);
+          fs.appendFileSync(out, `ai-lines=${s.ai}\n`);
+          fs.appendFileSync(out, `human-lines=${s.human}\n`);
+          fs.appendFileSync(out, `markdown-path=${process.argv[2]}\n`);
+        ' "$JSON_FILE" "$MD_FILE"
+
+        cat "$MD_FILE" >> "$GITHUB_STEP_SUMMARY"
+
+    - name: Post or update sticky PR comment
+      if: ${{ inputs.post-comment == 'true' && github.event_name == 'pull_request' }}
+      uses: actions/github-script@v7
+      with:
+        github-token: ${{ inputs.github-token }}
+        script: |
+          const fs = require('node:fs');
+          const marker = '<!-- ai-blame-sticky-comment -->';
+          const mdPath = '${{ steps.analyze.outputs.markdown-path }}';
+          const body = fs.readFileSync(mdPath, 'utf8');
+          const { owner, repo } = context.repo;
+          const issue_number = context.issue.number;
+
+          const comments = await github.paginate(github.rest.issues.listComments, {
+            owner,
+            repo,
+            issue_number,
+            per_page: 100,
+          });
+
+          const existing = comments.find(
+            (comment) => comment.body && comment.body.includes(marker),
+          );
+
+          if (existing) {
+            await github.rest.issues.updateComment({
+              owner,
+              repo,
+              comment_id: existing.id,
+              body,
+            });
+            core.info(`Updated existing ai-blame comment #${existing.id}`);
+          } else {
+            const created = await github.rest.issues.createComment({
+              owner,
+              repo,
+              issue_number,
+              body,
+            });
+            core.info(`Created ai-blame comment #${created.data.id}`);
+          }
