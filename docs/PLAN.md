@@ -38,18 +38,18 @@
   - [x] Line-by-line code review of all source files + regression tests
   - [x] Dogfood on 2 real public repos (1 small, 1 large) in temp dir
   - [x] Repeat until a clean pass finds nothing new; record in `docs/BUGHUNT.md`
-- [ ] **Phase 6: Release**
-  - [ ] Small clear commits pushed to `main` (noreply email verified)
-  - [ ] CI green on all 3 OSes and Node 20 & 22
+- [x] **Phase 6: Release**
+  - [x] Small clear commits pushed to `main` (noreply email verified)
+  - [x] CI green on all 3 OSes and Node 20 & 22
   - [x] `npm pack` verified in isolated temp dir (do not publish to npm)
-  - [ ] Tag `v0.1.0` and create GitHub release
+  - [x] Tag `v0.1.0` and create GitHub release
 
 ## Definition of Done
 
 - [x] Repo exists on GitHub, public, MIT, everything pushed to `main`
-- [ ] All tests pass locally AND CI is green on all 3 OSes
+- [x] All tests pass locally AND CI is green on all 3 OSes
 - [x] Lint + typecheck: zero errors, zero warnings
 - [x] Every command works when run from the packed build
 - [x] Phase 5 bug hunt done, last pass found nothing new
 - [x] README complete with real screenshot and real badge
-- [ ] `v0.1.0` release published on GitHub
+- [x] `v0.1.0` release published on GitHub

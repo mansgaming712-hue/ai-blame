@@ -65,3 +65,8 @@ Trailer precedence:
 
 - `action.yml` is a composite GitHub Action that uses `ai-blame diff` to inspect only lines added/modified in a pull request, emits summary outputs (`ai-percentage`, `human-percentage`, `total-added-lines`, `ai-lines`, `human-lines`), and uses `actions/github-script@v7` with a hidden HTML marker (`<!-- ai-blame-sticky-comment -->`) to update a single PR comment rather than posting duplicates.
 - Note: On `pull_request` events, GitHub runs with `GITHUB_TOKEN`; users should grant `pull-requests: write` permission in their workflow.
+
+## 9. macOS CI Runner Selection
+
+- GitHub Actions' `macos-latest` (`arm64`) hosted runner pool experienced capacity queue timeouts (`steps: 0`, cancelled at 15m01s on `macos-latest / Node 22` in run `51380011245`, after `macos-latest / Node 20` passed in 46s).
+- `.github/workflows/ci.yml` uses `macos-15-intel` (macOS 15 Sequoia x86_64, supported through Nov 2027) so both Node 20 and Node 22 run reliably on macOS without arm64 queue starvation, and `dogfood-action` runs in parallel without waiting on `needs: verify`.
